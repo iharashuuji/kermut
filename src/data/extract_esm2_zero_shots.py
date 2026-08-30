@@ -10,8 +10,15 @@ from tqdm import tqdm
 
 from pathlib import Path
 
+from src.gpu_utils import limit_gpu_usage
+
 
 def label_row(row, sequence, token_probs, alphabet, offset_idx):
+    # FLIP 対応: WT（変異なし）の行は "WT" というラベルにしてある。
+    # ゼロショットスコアは「WTに対する対数尤度比の和」なので、WT 自身は定義上 0。
+    # ここで返さないと mutation[1:-1] の int() が空文字で ValueError になる。
+    if row == "WT":
+        return 0.0
     mutations = row.split(":")
     score = 0
     for mutation in mutations:
@@ -104,6 +111,8 @@ if __name__ == "__main__":
     model.eval()
 
     if torch.cuda.is_available() and not args.nogpu:
+        # 共有GPUなので、確保できる VRAM に上限をかける（既定80%）
+        limit_gpu_usage()
         model = model.cuda()
         print("Transferred model to GPU.")
 

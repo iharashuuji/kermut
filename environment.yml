@@ -20,3 +20,4 @@ dependencies:
     - fair-esm
     - gpytorch
     - hydra-core
+    - pytest

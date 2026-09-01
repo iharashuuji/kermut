@@ -1,6 +1,5 @@
 from typing import Dict, List, Optional, Tuple
 
-import gpytorch
 import numpy as np
 import pandas as pd
 import torch
@@ -35,14 +34,18 @@ def _predict_pool(
     n = x_pool[0].size(0)
     means, stds = [], []
 
-    with torch.no_grad(), gpytorch.settings.fast_pred_var():
+    with torch.no_grad():
         for start in range(0, n, chunk_size):
             chunk = tuple([x[start : start + chunk_size] for x in x_pool])
             dist = gp(*chunk)
             if use_observation_noise:
                 dist = likelihood(dist)
             means.append(dist.mean)
-            stds.append(dist.variance.clamp_min(1e-12).sqrt())
+            # StructureKernel does not implement a diag-only forward (it always returns the
+            # full covariance), so `dist.variance` would hit gpytorch's diag-only fast path and
+            # crash with a shape mismatch. Building the covariance matrix first and taking its
+            # diagonal avoids that path, matching what kermut.gp.predict already does.
+            stds.append(dist.covariance_matrix.diagonal().clamp_min(1e-12).sqrt())
 
     return torch.cat(means), torch.cat(stds)
 

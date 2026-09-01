@@ -1,0 +1,23 @@
+# Distance-only structure kernel with a constant mean. The only precomputed resource it
+# needs is data/structures/coords, which makes it the config to smoke-test the BO loop with
+# before ESM-2 embeddings and ProteinMPNN probabilities are available.
+name: kermut_d_only
+
+kernel:
+  _target_: kermut.kernels.StructureKernel
+  use_site_comparison: false
+  use_mutation_comparison: false
+  use_distance_comparison: true
+  d_lengthscale: 1.0
+
+use_structure_kernel: true
+
+use_zero_shot: false
+zero_shot_method: ESM2/650M
+
+use_sequence_kernel: false
+embedding_type: ESM2
+embedding_dim: 1280
+
+noise_prior_scale: 0.1
+use_prior: true

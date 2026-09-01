@@ -168,6 +168,16 @@ python proteingym_benchmark.py --multirun \
     kernel=kermut_constant_mean
 ```
 
+## Bayesian optimization
+The Kermut GP can also be used as the surrogate of a pool-based Bayesian optimization loop,
+where each round refits the GP on the variants measured so far and acquires the next batch
+from the remaining variants of the assay (see [docs/BO.md](docs/BO.md), in Japanese, for details):
+```bash
+python run_bo.py kernel=kermut dataset=GB1_FLIP_sampled bo.acquisition=ei
+```
+Settings live in `kermut/hydra_configs/bo.yaml`. The `kermut_d_only` kernel only needs the
+3D coordinates and can therefore be run before the ESM-2 and ProteinMPNN resources are in place.
+
 ## Postprocessing
 To compute Spearman correlation and MSE per assay and cv-scheme, run
 ```bash

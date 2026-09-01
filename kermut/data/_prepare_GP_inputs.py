@@ -67,7 +67,9 @@ def _load_embeddings(cfg: DictConfig, df: pd.DataFrame, DMS_id: str) -> Union[to
 
 
 def _tokenize_data(cfg: DictConfig, df: pd.DataFrame) -> torch.Tensor:
-    if not cfg.kernel.use_sequence_kernel:
+    # The one-hot tokens are the input of the structure kernel as well, so they are needed
+    # whenever either kernel is active.
+    if not (cfg.kernel.use_sequence_kernel or cfg.kernel.use_structure_kernel):
         return None
 
     tokenizer = Tokenizer()

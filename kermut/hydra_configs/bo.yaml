@@ -1,0 +1,52 @@
+defaults:
+  - kernel: kermut
+  - data: paths
+  - _self_
+  - override hydra/job_logging: disabled
+
+# DMS_id from the reference file, or "all"
+dataset: GB1_FLIP_sampled
+# Only used to locate the ESM-2 embeddings (null -> singles directory)
+cv_scheme: null
+
+data:
+  paths:
+    # BO reads the full assay, not the CV folds used by the benchmark.
+    DMS_input_folder: ${data.data_dir}/substitutions_singles
+
+seed: 2024
+n_replicates: 1
+use_gpu: true
+overwrite: false
+
+bo:
+  n_rounds: 20
+  batch_size: 5
+  n_init: 10
+  init_strategy: singles  # random | singles | zero_shot
+  acquisition: ei  # ei | pi | ucb | greedy | random
+  xi: 0.01  # EI/PI exploration offset
+  beta: 2.0  # UCB width
+  lambda_zero_shot: 0.0  # alpha = acq + lambda * DeltaLogP
+  standardize_zero_shot: true
+  use_observation_noise: false  # acquisition on the latent f, not on noisy observations
+  max_hamming_distance: null  # restricts the search space to HD(x, x_wt) <= k
+  predict_chunk_size: 1024
+  progress_bar: true
+
+optim:
+  n_steps: 150
+  lr: 0.1
+  progress_bar: false
+
+output_folder: outputs/bo
+
+hydra:
+  output_subdir: null
+  job:
+    chdir: false
+  run:
+    dir: .
+  sweep:
+    dir: .
+    subdir: .

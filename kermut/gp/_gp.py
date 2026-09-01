@@ -52,6 +52,7 @@ class KermutGP(ExactGP):
         **kwargs,
     ):
         super().__init__(train_inputs, train_targets, likelihood)
+        self.composite = composite
         if composite:
             self.covar_module = CompositeKernel(
                 sequence_kernel=kernel_cfg.sequence_kernel,
@@ -67,9 +68,26 @@ class KermutGP(ExactGP):
         else:
             self.mean_module = ConstantMean()
 
-    def forward(self, x_toks, x_embed, x_zero=None) -> MultivariateNormal:
-        if x_zero is None:
-            x_zero = x_toks
-        mean_x = self.mean_module(x_zero)
-        covar_x = self.covar_module((x_toks, x_embed))
+    def _unpack_inputs(self, inputs):
+        """Maps the (tokens, embeddings, zero-shot) tuple, from which unused entries have
+        been dropped by the caller, back onto named inputs."""
+        inputs = list(inputs)
+        x_toks = inputs.pop(0)
+        x_embed = inputs.pop(0) if self.composite and inputs else None
+        x_zero = inputs.pop(0) if self.use_zero_shot_mean and inputs else None
+        return x_toks, x_embed, x_zero
+
+    def forward(self, *inputs) -> MultivariateNormal:
+        x_toks, x_embed, x_zero = self._unpack_inputs(inputs)
+
+        if self.use_zero_shot_mean:
+            # LinearMean expects a feature dimension.
+            mean_x = self.mean_module(x_zero.unsqueeze(-1) if x_zero.dim() == 1 else x_zero)
+        else:
+            mean_x = self.mean_module(x_toks)
+
+        if self.composite:
+            covar_x = self.covar_module((x_toks, x_embed))
+        else:
+            covar_x = self.covar_module(x_toks)
         return MultivariateNormal(mean_x, covar_x)

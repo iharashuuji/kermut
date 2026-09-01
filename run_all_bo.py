@@ -328,7 +328,9 @@ def aggregate_results(jobs: List[Job], out_path: Path) -> Optional[pd.DataFrame]
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--kernels", default="kermut", help="Comma-separated kernel configs")
     parser.add_argument(
         "--datasets",
@@ -404,8 +406,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.devices != "cpu":
         stats = query_gpus()
-        print("GPUs: " + ", ".join(f"{s.index}: {s.utilization:.0f}% util, "
-                                   f"{s.memory_utilization:.0f}% mem" for s in stats))
+        print(
+            "GPUs: "
+            + ", ".join(
+                f"{s.index}: {s.utilization:.0f}% util, {s.memory_utilization:.0f}% mem"
+                for s in stats
+            )
+        )
 
     df_status = run_sweep(jobs, args)
     print("\n--- Jobs ---")
@@ -416,7 +423,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("\n--- Best-so-far per campaign ---")
         print(
             df_results.groupby(["kernel", "DMS_id", "acquisition"], as_index=False)
-            .agg(y_best_mean=("y_best", "mean"), y_best_std=("y_best", "std"), n_seeds=("seed", "size"))
+            .agg(
+                y_best_mean=("y_best", "mean"),
+                y_best_std=("y_best", "std"),
+                n_seeds=("seed", "size"),
+            )
             .to_string(index=False)
         )
         print(f"\nWrote {Path(args.output_folder) / 'aggregate.csv'}")

@@ -139,5 +139,7 @@ def test_end_to_end_cpu_sweep(tmp_path):
 
     assert result.returncode == 0, result.stdout + result.stderr
     for acquisition in ("ei", "random"):
-        assert (tmp_path / "outputs" / "kermut_d_only" / acquisition / "GB1_FLIP_sampled.csv").exists()
+        assert (
+            tmp_path / "outputs" / "kermut_d_only" / acquisition / "GB1_FLIP_sampled.csv"
+        ).exists()
     assert (tmp_path / "outputs" / "aggregate.csv").exists()

@@ -7,14 +7,14 @@ Kermut の GP を代理モデルにして、少ない測定回数で fitness の
 
 ```bash
 # 手元のデータだけで回る構成（coords のみ必要）
-uv run python run_bo.py kernel=kermut_d_only
+python run_bo.py kernel=kermut_d_only
 
 # フルの Kermut カーネル（ESM-2 埋め込み + ProteinMPNN 条件付き確率が必要）
-uv run python run_bo.py kernel=kermut
+python run_bo.py kernel=kermut
 
 # ランダム選択のベースラインと比較（3 シード）
-uv run python run_bo.py kernel=kermut_d_only bo.acquisition=ei n_replicates=3
-uv run python run_bo.py kernel=kermut_d_only bo.acquisition=random n_replicates=3
+python run_bo.py kernel=kermut_d_only bo.acquisition=ei n_replicates=3
+python run_bo.py kernel=kermut_d_only bo.acquisition=random n_replicates=3
 ```
 
 出力は `outputs/bo/<kernel>/<acquisition>/<DMS_id>.csv`（測定 1 件 1 行のトレース）と
@@ -26,13 +26,13 @@ uv run python run_bo.py kernel=kermut_d_only bo.acquisition=random n_replicates=
 
 ```bash
 # 既定: 獲得関数 5 種 × 5 シード、GPU 0-3 を使用、各GPUの使用率 80% 未満を維持
-uv run python run_all_bo.py --kernels kermut --n-replicates 5
+python run_all_bo.py --kernels kermut --n-replicates 5
 
 # 何が走るかだけ確認
-uv run python run_all_bo.py --dry-run
+python run_all_bo.py --dry-run
 
 # ΔLogP ペナルティ λ1 のスイープを追加
-uv run python run_all_bo.py --kernels kermut --sweep bo.lambda_zero_shot=0.0,0.5,1.0
+python run_all_bo.py --kernels kermut --sweep bo.lambda_zero_shot=0.0,0.5,1.0
 ```
 
 主なオプション:

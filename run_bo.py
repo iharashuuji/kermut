@@ -1,11 +1,25 @@
+import os
 from pathlib import Path
 
 import hydra
 import pandas as pd
+import torch
 from omegaconf import DictConfig
 
 from kermut.bo import load_variant_pool, resolve_datasets, run_bo, summarize_trace
 from kermut.data import prepare_GP_kwargs
+
+
+def _cap_gpu_memory() -> None:
+    """Limits this process to a share of its GPU, so that parallel sweeps leave headroom.
+
+    Set by `run_all_bo.py` when it pins a job to a card; ignored when running by hand.
+    """
+    fraction = os.environ.get("KERMUT_GPU_MEM_FRACTION")
+    if fraction is None or not torch.cuda.is_available():
+        return
+    torch.cuda.set_per_process_memory_fraction(float(fraction))
+    print(f"Capped GPU memory at {float(fraction):.0%} of the visible device")
 
 
 def _run_single_dms(cfg: DictConfig, DMS_id: str, target_seq: str) -> None:
@@ -54,6 +68,7 @@ def _run_single_dms(cfg: DictConfig, DMS_id: str, target_seq: str) -> None:
     config_name="bo",
 )
 def main(cfg: DictConfig) -> None:
+    _cap_gpu_memory()
     datasets = resolve_datasets(cfg)
     for i, (DMS_id, target_seq) in enumerate(datasets):
         print(f"--- ({i + 1}/{len(datasets)}) {DMS_id} ---", flush=True)

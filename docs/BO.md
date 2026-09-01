@@ -20,6 +20,42 @@ uv run python run_bo.py kernel=kermut_d_only bo.acquisition=random n_replicates=
 出力は `outputs/bo/<kernel>/<acquisition>/<DMS_id>.csv`（測定 1 件 1 行のトレース）と
 `..._summary.csv`（ラウンドごとの best-so-far と regret）。
 
+## スイープをまとめて回す（複数GPU）
+
+`run_all_bo.py` が獲得関数などの組み合わせを展開し、1ジョブ = 1 GPU で `run_bo.py` を起動する。
+
+```bash
+# 既定: 獲得関数 5 種 × 5 シード、GPU 0-3 を使用、各GPUの使用率 80% 未満を維持
+uv run python run_all_bo.py --kernels kermut --n-replicates 5
+
+# 何が走るかだけ確認
+uv run python run_all_bo.py --dry-run
+
+# ΔLogP ペナルティ λ1 のスイープを追加
+uv run python run_all_bo.py --kernels kermut --sweep bo.lambda_zero_shot=0.0,0.5,1.0
+```
+
+主なオプション:
+
+| オプション | 既定 | 意味 |
+|---|---|---|
+| `--devices` | `0,1,2,3` | 使うGPU番号。`cpu` でCPU実行 |
+| `--max-util` / `--max-mem-util` | `80` | この値を超えているGPUには新しいジョブを載せない |
+| `--mem-fraction` | `0.8` | 1ジョブが確保できるGPUメモリの上限（プロセス単位で強制） |
+| `--jobs-per-gpu` / `--max-parallel` | `1` / `4` | GPUあたり・全体の同時実行数 |
+| `--warmup` | `60` | 起動直後のGPUを次の判定から外す秒数（使用率が上がるまでの猶予） |
+| `--sweep KEY=V1,V2` | — | 任意の Hydra 上書きをスイープ軸に追加（出力先が自動で分かれる） |
+| `--override KEY=VALUE` | — | 全ジョブ共通の上書き |
+
+**80% 制限でできること・できないこと**: メモリは `torch.cuda.set_per_process_memory_fraction`
+でプロセス単位に強制されるので、`--mem-fraction 0.8` を超えて確保されることはない。
+一方 **SM 使用率はプロセス単位で制限できない**。スケジューラは「使用率が閾値を下回っている
+GPUにしか新しいジョブを載せない」という*投入制御*しかしないので、1ジョブ単体で 80% を超える
+場合はそれ自体は止められない（そのGPUに追加のジョブが載らなくなるだけ）。
+
+ジョブごとのログは `logs/bo/<job>.log`、全ジョブの最終 best-so-far は
+`outputs/bo/aggregate.csv` にまとまる。
+
 ## 設定（`kermut/hydra_configs/bo.yaml`）
 
 | キー | 意味 |
@@ -55,6 +91,10 @@ uv run python run_bo.py kernel=kermut_d_only bo.acquisition=random n_replicates=
   （事後平均・分散が同値になる候補が多い）。ループの動作確認用であって、性能の評価用ではない。
 
 ## 必要なデータ
+
+GB1_FLIP の 5 ファイル（`sampled` / `one_vs_rest` / `two_vs_rest` / `three_vs_rest` /
+`low_vs_high`）は**変異体も fitness も完全に同一**で、違うのは CV fold 列だけ。BO は fold を
+使わないので、5 つ回しても同じ実験の繰り返しにしかならない。シードを増やすのが正しい。
 
 | 構成 | 必要なもの | 現状 |
 |---|---|---|
